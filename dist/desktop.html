@@ -2652,7 +2652,7 @@ function theatre(canvas,software=false) {
     precision mediump float;
     #endif
     varying mediump vec3 world,material,surface;
-    uniform vec3 roomTint,light,eye,clothOrigin,cueSource;uniform float cueIntensity,haloPass;uniform float timber,printed,illum,cloth,atlasReady,time,water;
+    uniform vec3 roomTint,light,eye,clothOrigin,cueSource;uniform vec3 propFeet;uniform float cueIntensity,haloPass;uniform float timber,printed,illum,cloth,atlasReady,time,water;
     uniform sampler2D wallPrint,oak,courtyard,scrollArt,calligraphyArt,facePaint,costumeSilk;varying mediump vec3 patternPoint;uniform float partKind;
     void main(){
       if(haloPass>.5){
@@ -2753,7 +2753,7 @@ function theatre(canvas,software=false) {
           float ao=0.;
           for(int i=0;i<4;i++){
             float zz=3.45+float(i)*1.28;vec2 b=vec2(abs(world.x)-(3.65+(zz-3.45)*.19),world.z-zz);
-            ao=max(ao,.48*exp(-pow(abs(b.x)/1.33,4.)-pow((b.y-.10)/.35,2.)));
+            ao=max(ao,.48*exp(-pow(abs(b.x)/1.33,4.)-pow(abs(b.y-.10)/.35,2.)));
           }
           finish*=1.-ao;
         }
@@ -2761,13 +2761,27 @@ function theatre(canvas,software=false) {
         finish+=pigment*vec3(.25,.14,.046)*pool*(.45+.55*max(0.,n.y));
         if(timber>.5 && material.r>.88 && material.g>.68 && world.y>2.75)finish+=vec3(.19,.11,.036);
       }
+      // The wick reflects in polished surfaces along the eye-to-light half vector.
+      vec3 wickHalf=normalize(viewDir+normalize(ray+vec3(.0001)));
+      float gloss=pow(max(dot(n,wickHalf),0.),mix(15.,48.,stone));
+      float grazing=pow(1.-clamp(dot(n,viewDir),0.,1.),3.);
+      finish+=vec3(1.,.74,.39)*illum*gloss*(.11+.46*grazing)/(1.+.10*r2)*(1.-.86*cloth);
+      if(timber>.5 && n.y>.8 && world.y<.025 && world.y>-.32){
+        vec2 leg=abs(world.xz-vec2(propFeet.x,.24))-vec2(.295,.255);
+        vec2 base=(world.xz-vec2(propFeet.y+(1.-propFeet.z)*.42,.1))/vec2(.33,.27);
+        finish*=1.-.35*propFeet.z*exp(-dot(leg,leg)*52.)-.27*exp(-dot(base,base));
+      }
+      // Cool sky fill and warm raking light give beams and mouldings distinct planes.
+      if(!rear&&!inner&&!outer){
+        finish*=mix(vec3(.94,.965,1.025),vec3(1.06,1.025,.975),smoothstep(-.25,.8,dot(n,keyDir)));
+      }
       gl_FragColor=vec4(finish,1.);
     }`);
   gl.linkProgram(program); if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error('着色器连接失败');
   gl.useProgram(program); buf=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,buf);
   attributes=['p','n','pigment'].map(name=>gl.getAttribLocation(program,name));
   for(const a of attributes)gl.enableVertexAttribArray(a);
-  un=Object.fromEntries(['partKind','leftHem','rightHem','partBasis','partNormal','eye','right','up','forward','light','aspect','illum','timber','printed','cueSource','cueIntensity','haloPass','meshOffset','roomTint','cloth','clothOrigin','atlasReady','time','water'].map(k=>[k,gl.getUniformLocation(program,k)]));
+  un=Object.fromEntries(['propFeet','partKind','leftHem','rightHem','partBasis','partNormal','eye','right','up','forward','light','aspect','illum','timber','printed','cueSource','cueIntensity','haloPass','meshOffset','roomTint','cloth','clothOrigin','atlasReady','time','water'].map(k=>[k,gl.getUniformLocation(program,k)]));
   gl.uniform1i(gl.getUniformLocation(program,'wallPrint'),0);
   gl.uniform1i(gl.getUniformLocation(program,'oak'),1);
   gl.uniform1i(gl.getUniformLocation(program,'courtyard'),2);
@@ -3260,7 +3274,7 @@ function theatre(canvas,software=false) {
     const light=[lx+.42,1.28,lz],brightness=warmth*flicker;
     canvas.parentElement.style.setProperty('--parallax',(50+orbit*18)+'%');
     if(gl){for(const [k,v] of Object.entries({eye,right,up,forward,light}))gl.uniform3fv(un[k],v);
-    gl.uniform3fv(un.roomTint, roomColors[room]);gl.uniform1f(un.aspect,w/h);gl.uniform1f(un.illum,brightness);gl.uniform3f(un.cueSource,cueLamp.x,cueLamp.y,cueLamp.z);gl.uniform1f(un.cueIntensity,cueLamp.power);
+    gl.uniform3f(un.propFeet,cx,lx,room==='shop'?1:0);gl.uniform3fv(un.roomTint, roomColors[room]);gl.uniform1f(un.aspect,w/h);gl.uniform1f(un.illum,brightness);gl.uniform3f(un.cueSource,cueLamp.x,cueLamp.y,cueLamp.z);gl.uniform1f(un.cueIntensity,cueLamp.power);
     gl.uniform1f(un.time,t);gl.uniform1f(un.water,room==='river'?1:0);}
     const palIdx=palIndex(s.stage),envKey=room+'/'+palIdx;
     if(!environments.has(envKey)){
@@ -4511,15 +4525,29 @@ function adjustProp(k,v){
   if(k==='angle'&&s.b>31&&s.b<69){render('等拾影走到岸边，才能转动窗棂。');return}
   const goal=Math.max(0,Math.min(100,Math.round(v)));
   if(propTravel?.key===k){propTravel.goal=goal;return}
-  if(goal!==s[k])propTravel={key:k,goal,position:s[k]};
+  if(goal!==s[k])propTravel={key:k,goal,position:s[k],velocity:0};
 }
 function advanceProp(dt){
   const travel=propTravel;if(!travel)return false;
   const k=travel.key;
   if(!mayAdjust(k)||document.hidden||document.querySelector('dialog[open]')){stopPropTravel();return false}
-  const delta=travel.goal-travel.position;
-  const distance=Math.min(Math.abs(delta),propRates[k]*Math.min(dt,.05));
-  travel.position=distance===Math.abs(delta)?travel.goal:travel.position+Math.sign(delta)*distance;
+  // Substep the rail and hinge drives. The carrier and tool share the same swept limit.
+  const carryScale=k==='chair'?.24:k==='lamp'?.09:0;
+  const low=carryScale?Math.max(0,s[k]+Math.ceil((5-s.a)/carryScale)):0;
+  const high=carryScale?Math.min(100,s[k]+Math.floor((88-s.a)/carryScale)):100;
+  travel.goal=Math.min(high,Math.max(low,travel.goal));
+  let remaining=Math.min(.08,Math.max(0,dt));
+  while(remaining>1e-7){
+    const h=Math.min(remaining,1/120),delta=travel.goal-travel.position;
+    const acceleration=propRates[k]*6;
+    const desired=Math.sign(delta)*Math.min(propRates[k],Math.sqrt(2*acceleration*Math.abs(delta)));
+    travel.velocity+=Math.max(-acceleration*h,Math.min(acceleration*h,desired-travel.velocity));
+    const next=travel.position+travel.velocity*h;
+    if((travel.goal-next)*delta<=0){travel.position=travel.goal;travel.velocity=0;break}
+    travel.position=Math.min(high,Math.max(low,next));
+    if(next!==travel.position)travel.velocity=0;
+    remaining-=h;
+  }
   const mark=Math.round(travel.position),previous=s[k],aligned=isAligned();
   if(travel.position===travel.goal)stopPropTravel();
   if(mark===previous){
@@ -4762,7 +4790,7 @@ for(const type of ['pointerup','pointercancel','lostpointercapture'])immersiveSt
  if(propDrag?.id!==e.pointerId)return;
  propDrag=null;if(type==='pointercancel')stopPropTravel();
 });
-window.addEventListener('blur',()=>{propDrag=null});
+window.addEventListener('blur',()=>{propDrag=null;stopPropTravel()});
 
 </script><script>
 Array.from(el('worldPins').children).forEach((b,i)=>b.onclick=()=>startExamine(i));
