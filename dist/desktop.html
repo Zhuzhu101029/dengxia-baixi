@@ -3279,6 +3279,80 @@ function theatre(canvas,software=false) {
       for(let i=0;i<v.length;i+=9)data.push(v[i]+offset[0],v[i+1]+offset[1],v[i+2]+offset[2],v[i+3],v[i+4],v[i+5],v[i+6],v[i+7],v[i+8]);
     }
   }
+  // Small arthropods use the beam underside and the solid bank as separate surfaces.
+  let spiderRoom='',spiderAge=0,groundSpider=null;
+  function crawlSpider(x,y,z,angle,phase,underside,size,walking){
+    const ca=Math.cos(angle),sa=Math.sin(angle),vertical=underside?-1:1;
+    const v=(u,h,w)=>point(x+size*(u*ca-w*sa),y+vertical*size*h,z+size*(u*sa+w*ca));
+    function carapace(u,length,width,height,color){
+      const upper=v(u,.048+height,0),lower=v(u,.026,0),ring=[];
+      for(let i=0;i<8;i++){
+        const a=i*Math.PI/4;ring.push(v(u+length*Math.cos(a),.052,width*Math.sin(a)*(1-.16*Math.cos(a))));
+      }
+      for(let i=0;i<8;i++){const j=(i+1)%8;tri(ring[i],upper,ring[j],color);tri(ring[j],lower,ring[i],'332a23')}
+    }
+    carapace(-.065,.092,.061,.052,'5e4836');carapace(.060,.063,.050,.035,'493c32');
+    for(let i=0;i<4;i++)for(const side of [-1,1]){
+      const swing=Math.sin(phase+(i%2)*Math.PI+(side<0?Math.PI:0))*walking;
+      const u=(i-1.5)*.046,reach=(i-1.5)*.072;
+      const root=v(u,.055,side*.036),knee=v(u+reach*.54+.013*swing,.09,side*(.104+.022*Math.sin(i))),toe=v(u+reach+.030*swing,.005+.021*Math.max(0,swing),side*(.158+.018*Math.sin(i)));
+      bone(root,knee,.010*size,.007*size,'594937');bone(knee,toe,.007*size,.0035*size,'41352b');
+    }
+  }
+  function theatreSpiders(room,elapsed,t,px,pz){
+    if(spiderRoom!==room){spiderRoom=room;spiderAge=0;groundSpider={x:-4.85,z:1.05,heading:0,phase:0,landed:false}}
+    const dt=Math.max(0,Math.min(elapsed,.12));spiderAge+=dt;
+    const age=spiderAge,g=groundSpider,ceiling=5.43;
+    const travel=Math.sin(age*.31);
+    crawlSpider(1.8+travel*1.45,ceiling,-3,Math.cos(age*.31)>=0?0:Math.PI,age*8,true,1.24,Math.abs(Math.cos(age*.31)));
+    // This one pays out silk and climbs back up on the very same line.
+    const drop=.12+3.05*(.5-.5*Math.cos(age*.41));
+    bone([2.78,ceiling,1.05],[2.78,ceiling-drop+.055,1.05],.004,.003,'a59b80');
+    crawlSpider(2.78,ceiling-drop,1.05,.6+.12*Math.sin(age),age*1.8,false,1.15,.28);
+    if(!g.landed){
+      const h=Math.max(.008,ceiling-Math.max(0,age-1.2)*.91);
+      bone([g.x,ceiling,1.05],[g.x,Math.min(ceiling,h+.06),1.05],.004,.003,'a0957c');
+      crawlSpider(g.x,h,g.z,0,age*2,false,1.28,.28);
+      g.landed=h<=.008;return;
+    }
+    const dx=g.x-px,dz=g.z-pz,dist=Math.hypot(dx,dz);
+    const safeX=room==='river'?4.05:1.8;
+    const patrolX=-5.43+Math.sin(age*.39)*.92,patrolZ=1.09+.18*Math.cos(age*.53);
+    const targetX=dist<1.65?g.x+dx/(dist||1)*2:patrolX;
+    const targetZ=dist<1.65?g.z+(dist<.002?-1:dz/(dist||1))*1.6:patrolZ;
+    const vx=targetX-g.x,vz=targetZ-g.z,len=Math.hypot(vx,vz),f=Math.min(1,dt*(dist<1.65?1.48:.43)/(len||1));
+    const xx=Math.max(-7.15,Math.min(-safeX,g.x+vx*f)),zz=Math.max(.56,Math.min(2.55,g.z+vz*f));
+    const moved=Math.hypot(xx-g.x,zz-g.z);
+    if(moved>.0002){g.heading=Math.atan2(zz-g.z,xx-g.x);g.phase+=moved*35}
+    g.x=xx;g.z=zz;crawlSpider(xx,.008,zz,g.heading,g.phase,false,1.28,Math.min(1,moved/(dt||1)*2.5));
+  }
+  function foregroundFurniture(room){
+    // Side tables leave the central rail, bell approach and the player's lane clear.
+    for(const side of [-1,1]){
+      const x=side*6.82,z=2.87;
+      for(const dx of [-.70,.70])for(const dz of [-.26,.26])box(x+dx,.36,z+dz,.095,.72,.10,'594537');
+      roundedBox(x,.75,z,1.63,.105,.71,'70543e',.022);
+      box(x,.29,z,.09,.1,.58,'513e31');box(x,.31,z,1.49,.10,.08,'574233');
+      if(room==='shop'){
+        for(let i=0;i<3;i++){
+          const xx=x-.53+i*.35;panel([[xx,.82],[xx+.30,.82],[xx+.28,.91],[xx+.19,.94],[xx+.13,.89],[xx,.93]],z,.28,'957756');
+        }
+        box(x+.32,.837,z+.19,.64,.035,.072,'a49167');
+        for(let i=0;i<8;i++)box(x+.05+i*.075,.857,z+.20,.012,.005,.033,'534430');
+      }else if(room==='river'){
+        box(x,.82,z,1.19,.09,.48,'614a35');
+        for(const dx of [-.56,.56])box(x+dx,.96,z,.085,.28,.48,'795b41');
+        for(const dz of [-.21,.21])box(x,.93,z+dz,1.17,.20,.063,'78604a');
+        for(let i=0;i<3;i++)box(x-.31+i*.28,.92,z,.20,.17,.22,'756951');
+      }else{
+        for(let i=0;i<3;i++){
+          const xx=x+.03*i,yy=.81+i*.058;
+          panel([[xx-.51,yy],[xx+.43,yy],[xx+.50,yy+.047],[xx+.12,yy+.067],[xx-.50,yy+.050]],z,.32,['827562','713e36','98836b'][i]);
+        }
+        box(x-.41,1.007,z,.07,.045,.37,'51433b');
+      }
+    }
+  }
   let warmth, bridgeReveal, bellSide, finalPose=0;
   return function draw(s,visual,t,dt){
     if(!canvas.clientWidth||!canvas.clientHeight)return;
@@ -3629,6 +3703,9 @@ function theatre(canvas,software=false) {
       shape(cueLamp.x,flameY,cueLamp.z,[[0,.009,.009],[.042*f,.049*f,.034*f],[.104*f,.032*f,.025*f,sway],[.208*f,.001,.001,sway*1.9]],'f5a44d',16);
       shape(cueLamp.x,flameY+.003,cueLamp.z+.019*f,[[0,.006,.006],[.033*f,.027*f,.022*f],[.116*f,.001,.001,sway]],'fff1a5',16);
     }
+    origin=[0,0,0];yaw=0;
+    fixedPiece('sideTables',room,[0,0,0],()=>foregroundFurniture(room));
+    if(!portrait&&!lampShot&&!work&&visual.probe==null)theatreSpiders(room,dt,t,wx(visual[s.role]),visual.depth[s.role]);
     const costumes=[];
     // The apprentice walks downstage, the furniture sits midstage and the puppet walks on the raised rear deck.
     for(const k of ['a','b']){
