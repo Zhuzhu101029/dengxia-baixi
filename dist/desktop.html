@@ -3588,7 +3588,20 @@ function theatre(canvas,software=false) {
             if(hi-lo<.015)continue;
             const seed=Math.abs(row*51+col*37);
             const tint=boardColors[seed%4];
-            if(seed%7!==1||hi-lo<.4||far-near<.1){
+            if(seed%4===1 && hi-lo>1.2 && far-near>.23 && near>-5 && near<9){
+              const mid=lo+(hi-lo)*(.30+.08*(seed%5)), top=level+.001;
+              const teeth=[.06,-.14,.12,-.22,.17,-.08,.04];
+              for(let i=0;i<6;i++){
+                const z0=near+.003+(far-near-.006)*i/6,z1=near+.003+(far-near-.006)*(i+1)/6;
+                const x0=mid+teeth[i],x1=mid+teeth[i+1],gap=.065+.016*(seed%4);
+                const a=[x0,top-.012,z0],b=[x1,top-.012,z1];
+                face([lo+.005,top,z0],[lo+.005,top,z1],b,a,tint);
+                face(a,b,[x1,level-.014,z1],[x0,level-.014,z0],'775839');
+                const c=[x0+gap,top,z0],e=[x1+gap,top,z1];
+                face(c,e,[hi-.005,top,z1],[hi-.005,top,z0],shade(tint,.87));
+                face(e,c,[c[0],level-.014,z0],[e[0],level-.014,z1],i%2?'9a7953':'755937');
+              }
+            }else if(seed%7!==1||hi-lo<.4||far-near<.1){
               box((lo+hi)/2,level-.025,(near+far)/2,hi-lo-.009,.052,far-near-.006,tint);
             }else{
               const x=lo+.0045,r=hi-.0045,z=near+.003,b=far-.003,y=level+.001;
@@ -3607,6 +3620,58 @@ function theatre(canvas,software=false) {
         layBoards(-wallX,wallX,1.28,frontZ);layBoards(-wallX,-3.2,-6.5,1.28);
         layBoards(3.2,wallX,-6.5,1.28);layBoards(-3.2,3.2,-6.5,-2.56,.035);
       }else layBoards(-wallX,wallX,-6.5,frontZ);
+      // Scraps are laid in the front apron beyond both actors' depth limits.
+      let litterSeed={shop:1301,river:2749,opera:3917}[room];
+      function rand(){litterSeed=(Math.imul(litterSeed,1664525)+1013904223)>>>0;return litterSeed/4294967296}
+      function scrap(cx,cz,length,width,angle,cloth){
+        const nx=16,nz=7,c=Math.cos(angle),sn=Math.sin(angle),grid=[];
+        for(let i=0;i<=nx;i++){
+          const strip=[],end=Math.min(i,nx-i),fray=end<2?.10:.035;
+          const front=(rand()-.5)*fray,back=(rand()-.5)*fray;
+          for(let j=0;j<=nz;j++){
+            const v=j/nz,u=i/nx;
+            const x=(u-.5)*length+(end===0?(rand()-.5)*.15:0);
+            const z=(v-.5)*width+front*(1-v)+back*v+.045*Math.sin(6*u);
+            const ridge=.034*Math.exp(-Math.pow((v-.43-.18*Math.sin(4*u))/.095,2));
+            strip.push([cx+c*x-sn*z,.009+ridge+.007*(1+Math.cos(u*10+v*5)),cz+sn*x+c*z]);
+          }
+          grid.push(strip);
+        }
+        for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){
+          if((i===0&&j<2)||(i===nx-1&&j>3)||(i===10&&j===0)||(i===11&&j===0)||(i===5&&j===4))continue;
+          const a=grid[i][j],b=grid[i][j+1],e=grid[i+1][j+1],f=grid[i+1][j];
+          const tone=shade(cloth,(j===1||j===5?.77:1)*(.94+.09*rand()));
+          face(a,b,e,f,tone);
+          if(i%2===0){
+            const tip=a.map((v,k)=>v+(f[k]-v)*.88);
+            tri([a[0],a[1]+.0015,a[2]],[a[0],a[1]+.0015,a[2]+.007],[tip[0],tip[1]+.0015,tip[2]],shade(tone,1.23));
+          }
+        }
+        for(let i=2;i<nx-2;i++)for(const j of [0,nz]){
+          if(j===0&&(i===10||i===11))continue;
+          const a=grid[i][j],len=.03+.085*rand(),sign=j?1:-1;
+          tri(a,[a[0]+.012,a[1],a[2]],[a[0]+.025-sn*len*sign,.005,a[2]+c*len*sign],shade(cloth,1.18));
+        }
+      }
+      function woodShard(x,z,len,width,height,angle,color){
+        const c=Math.cos(angle),sn=Math.sin(angle);
+        const vertex=(u,v,h)=>[x+u*c-v*sn,.004+h,z+u*sn+v*c];
+        const a=vertex(-len*.52,-width*.25,0),b=vertex(-len*.36,width*.45,0);
+        const e=vertex(len*.49,width*.1,0),f=vertex(len*.34,-width*.49,0),ridge=vertex(-len*.21,0,height);
+        tri(a,b,ridge,color);tri(b,e,ridge,shade(color,.83));tri(e,f,ridge,shade(color,1.15));tri(f,a,ridge,color);
+      }
+      const layouts={shop:[[-2.34,3.45,1.62,.65,-.31,'756552'],[3.2,4.61,1.18,.48,.35,'61504a']],
+        river:[[2.55,3.65,1.75,.72,-.27,'575e57'],[-3.5,4.15,1.13,.53,.19,'776c56']],
+        opera:[[-2.24,3.31,1.65,.72,.28,'804e45'],[3.2,4.5,1.42,.55,-.3,'78705e']]};
+      for(const args of layouts[room])scrap(...args);
+      for(const [cx,cz] of [[-.65,3.1],[4.95,3.42],[-5.7,3.6],[1.25,4.95],[7.65,1.1],[-7.65,.7]]){
+        const angle=(rand()-.5)*.95;
+        for(let i=0;i<4;i++)woodShard(cx+(rand()-.5)*.61,cz+(rand()-.5)*.25,.26+rand()*.57,.037+rand()*.08,.014+rand()*.042,angle+rand()*.40,i%2?'755c41':'94734e');
+        for(let i=0;i<48;i++){
+          const u=rand()-.5,v=rand()-.5;
+          woodShard(cx+u*1.65,cz+v*.62,.022+rand()*.075,.009+rand()*.022,.003+rand()*.01,angle+rand()*2,['9b7d59','69523a','857058','aa8b63'][i%4]);
+        }
+      }
       // The working lantern's ceiling rose is pegged into a transverse tie beam.
       box(0,5.99,cueLamp.z,16.5,.24,.21,'573c2c');
       for(const side of [-1,1])box(8.12*side,6.40,cueLamp.z,.20,.72,.21,'553a2b');
