@@ -3588,9 +3588,9 @@ function theatre(canvas,software=false) {
             if(hi-lo<.015)continue;
             const seed=Math.abs(row*51+col*37);
             const tint=boardColors[seed%4];
-            if(seed%4===1 && hi-lo>1.2 && far-near>.23 && near>-5 && near<9){
+            if((seed%4===1 || (near>1.28 && near<6 && seed%3===0)) && hi-lo>1.2 && far-near>.23 && near>-5 && near<9){
               const mid=lo+(hi-lo)*(.30+.08*(seed%5)), top=level+.001;
-              const teeth=[.06,-.14,.12,-.22,.17,-.08,.04];
+              const teeth=[.06,-.14,.12,-.22,.17,-.08,.04].map((v,i)=>v*(.7+.12*((seed+i*7)%8)));
               for(let i=0;i<6;i++){
                 const z0=near+.003+(far-near-.006)*i/6,z1=near+.003+(far-near-.006)*(i+1)/6;
                 const x0=mid+teeth[i],x1=mid+teeth[i+1],gap=.065+.016*(seed%4);
@@ -3632,7 +3632,7 @@ function theatre(canvas,software=false) {
             const v=j/nz,u=i/nx;
             const x=(u-.5)*length+(end===0?(rand()-.5)*.15:0);
             const z=(v-.5)*width+front*(1-v)+back*v+.045*Math.sin(6*u);
-            const ridge=.034*Math.exp(-Math.pow((v-.43-.18*Math.sin(4*u))/.095,2));
+            const ridge=(cz<2.33?.004:.034)*Math.exp(-Math.pow((v-.43-.18*Math.sin(4*u))/.095,2));
             strip.push([cx+c*x-sn*z,.009+ridge+.007*(1+Math.cos(u*10+v*5)),cz+sn*x+c*z]);
           }
           grid.push(strip);
@@ -3663,7 +3663,46 @@ function theatre(canvas,software=false) {
       const layouts={shop:[[-2.34,3.45,1.62,.65,-.31,'756552'],[3.2,4.61,1.18,.48,.35,'61504a']],
         river:[[2.55,3.65,1.75,.72,-.27,'575e57'],[-3.5,4.15,1.13,.53,.19,'776c56']],
         opera:[[-2.24,3.31,1.65,.72,.28,'804e45'],[3.2,4.5,1.42,.55,-.3,'78705e']]};
+      const fabric={
+        shop:['887453','706255','66524a'],river:['68766c','77705f','566561'],opera:['964e40','8d795e','704440']
+      }[room];
+      const extraCloth={
+        shop:[[.15,3.02,2.15,.63,.13],[-3.34,1.89,1.28,.33,-.16],[2.18,2.17,.91,.29,.42],[-1.51,4.72,1.71,.55,-.48],[4.55,3.58,1.54,.44,.18],[-5.6,2.5,1.05,.47,.35]],
+        river:[[-.82,2.11,2.28,.48,.07],[1.33,2.65,1.37,.57,-.15],[-2.34,3.18,1.68,.38,.42],[.18,4.62,1.79,.65,-.18],[4.65,3.25,1.51,.42,.23],[-5.58,1.98,1.26,.37,-.24]],
+        opera:[[.43,3.08,2.81,.82,-.19],[-2.18,2.05,1.15,.37,.09],[2.63,2.11,1.05,.31,-.17],[-1.82,4.72,2.14,.62,.32],[5.26,3.39,1.41,.72,-.13],[-5.45,2.58,1.52,.54,.25]]
+      };
       for(const args of layouts[room])scrap(...args);
+      extraCloth[room].forEach((args,i)=>scrap(...args,fabric[i%3]));
+
+      // Broken plank ends have uneven fingers across the grain and exposed cut faces.
+      function plankEnd(cx,cz,length,width,angle,thickness){
+        const c=Math.cos(angle),sn=Math.sin(angle);
+        const pt=(u,v,h)=>[cx+c*u-sn*v,.004+h,cz+sn*u+c*v];
+        let end=length*.42;
+        for(let k=0;k<5;k++){
+          const v0=width*(k/5-.5),v1=v0+width/5;
+          const next=length*(.26+rand()*.27);
+          const a=pt(-length*.5,v0,thickness),b=pt(-length*.5,v1,thickness);
+          const e=pt(next,v1,thickness*.35),f=pt(end,v0,thickness*.35);
+          face(a,b,e,f,['70543a','755a40','786047','72583d','795f44'][k]);
+          face(f,e,pt(next,v1,0),pt(end,v0,0),'a48159');
+          face(b,a,pt(-length*.5,v0,0),pt(-length*.5,v1,0),'533d2b');
+          if(k===0)face(a,f,pt(end,v0,0),pt(-length*.5,v0,0),'543e2a');
+          if(k===4)face(e,b,pt(-length*.5,v1,0),pt(next,v1,0),'614a34');
+          end=next;
+        }
+      }
+      const piles=[[-2.05,2.65],[1.55,3.54],[-.28,4.13],[3.68,3.61],[-4.1,4.45],[5.55,2.45],[-6.48,2.06],[.55,1.85],[6.78,3.28],[-1.24,5.34]];
+      for(const [x,z] of piles){
+        const angle=(rand()-.5)*1.34,flat=z<2.33;
+        plankEnd(x,z,.71+rand()*.82,.12+rand()*.12,angle,flat?.008:.039);
+        plankEnd(x+.48,z+.22,.34+rand()*.49,.09+rand()*.10,angle+.48,flat?.007:.023);
+        for(let k=0;k<23;k++){
+          const spread=rand(),a=rand()*6.283;
+          woodShard(x+Math.cos(a)*spread*.92,z+Math.sin(a)*spread*.31,
+            .038+rand()*.19,.012+rand()*.036,flat?.004:.005+rand()*.013,angle+rand()*.81,'8d7350');
+        }
+      }
       for(const [cx,cz] of [[-.65,3.1],[4.95,3.42],[-5.7,3.6],[1.25,4.95],[7.65,1.1],[-7.65,.7]]){
         const angle=(rand()-.5)*.95;
         for(let i=0;i<4;i++)woodShard(cx+(rand()-.5)*.61,cz+(rand()-.5)*.25,.26+rand()*.57,.037+rand()*.08,.014+rand()*.042,angle+rand()*.40,i%2?'755c41':'94734e');
