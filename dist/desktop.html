@@ -2903,6 +2903,28 @@ function theatre(canvas,software=false) {
           finish=mix(vec3(dot(ink,vec3(.30,.58,.12))),ink,.82)*vec3(.88,.78,.62)*(1.-stain)*(.91+.09*grain);
         }
       }
+      if(timber>.5 && n.y>.99 && (abs(world.y-.001)<.0004||abs(world.y-.036)<.0004)){
+        float row=floor(world.z/.32);
+        float along=world.x-mod(row,5.)*.83;
+        float board=floor(along/3.93);
+        float seed=fract(sin(row*73.9+board*35.7)*1547.3);
+        vec2 p=vec2(mod(along,3.93),mod(world.z,.32));
+        float bend=wearNoise(vec2(p.x*.85,seed*73.))*.020;
+        float fibre=wearNoise(vec2(p.x*.95+seed*13.,(p.y+bend)*112.));
+        float knot=length((p-vec2(.65+seed*2.5,.11+seed*.09))*vec2(5.,28.));
+        float rings=cos(knot*9.)*exp(-knot*1.7);
+        finish*=.85+.29*fibre+.21*rings;
+        float tip=min(p.x,3.93-p.x);
+        float split=abs(p.y-(.08+.15*seed+.008*sin(tip*20.+seed*11.)));
+        float crack=(1.-smoothstep(.001,.008,split))*(1.-smoothstep(.04,.25+.34*seed,tip));
+        finish*=1.-crack*.63;
+        float nail=length(vec2(tip-.075,min(p.y,.32-p.y)-.054));
+        float rust=(1.-smoothstep(.009,.042+.012*fibre,nail))*(.52+.30*fibre);
+        finish=mix(finish,finish*vec3(1.10,.56,.34),rust);
+        finish*=.99-.66*(1.-smoothstep(.009,.014,nail));
+        float traffic=1.-smoothstep(1.,4.8,abs(world.x));
+        finish+=vec3(.025,.019,.011)*traffic*(.4+.6*fibre);
+      }
       gl_FragColor=vec4(finish,1.);
     }`);
   gl.linkProgram(program); if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error('着色器连接失败');
@@ -3553,20 +3575,38 @@ function theatre(canvas,software=false) {
       for(const side of [-1,1])box(side*5.6,-.15,-.001,4.8,.08,5.12,frameColor);
       if(room==='river')box(0,-.15,1.922,6.4,.08,1.276,frameColor);
       else box(0,-.15,-.001,6.4,.08,5.12,frameColor);
-      const floorStart=2.5575;
-      const tileLength=1.38,tileWidth=1.67;
-      box(0,-.085,(frontZ+floorStart)/2,2*wallX,.13,frontZ-floorStart,'534c43');
-      for(let row=0;floorStart+row*tileLength<frontZ;row++){
-        const lo=floorStart+row*tileLength,hi=Math.min(frontZ,lo+tileLength);
-        for(let col=-1;col<10;col++){
-          const x0=-wallX+(col+.5*(row%2))*tileWidth;
-          const left=Math.max(-wallX,x0),right=Math.min(wallX,x0+tileWidth);
-          if(right-left<.02)continue;
-          const tone=['776f61','736e62','787369','756f63'][(row*3+col+5)%4];
-          box((left+right)/2,-.013,(lo+hi)/2,right-left-.009,.024,hi-lo-.008,tone);
+      // Lay staggered boards on a continuous dark timber bed. Clip courses at the channel.
+      const boardColors={shop:['806345','775b40','85694d','78604b'],river:['726453','766957','685a48','776553'],opera:['785740','795e48','715340','82664f']}[room];
+      function layBoards(x0,x1,z0,z1,level=0){
+        box((x0+x1)/2,level-.06,(z0+z1)/2,x1-x0,.09,z1-z0,'49392c');
+        for(let row=Math.floor(z0/.32);row<Math.ceil(z1/.32);row++){
+          const near=Math.max(z0,row*.32),far=Math.min(z1,(row+1)*.32);
+          if(far-near<.006)continue;
+          const offset=((row%5+5)%5)*.83;
+          for(let col=Math.floor((x0-offset)/3.93);col<Math.ceil((x1-offset)/3.93);col++){
+            const lo=Math.max(x0,col*3.93+offset),hi=Math.min(x1,(col+1)*3.93+offset);
+            if(hi-lo<.015)continue;
+            const seed=Math.abs(row*51+col*37);
+            const tint=boardColors[seed%4];
+            if(seed%7!==1||hi-lo<.4||far-near<.1){
+              box((lo+hi)/2,level-.025,(near+far)/2,hi-lo-.009,.052,far-near-.006,tint);
+            }else{
+              const x=lo+.0045,r=hi-.0045,z=near+.003,b=far-.003,y=level+.001;
+              const chipped=[[x+.045+(seed%8)*.011,y,z],[x,y,z+.023],[x,y,b],[r,y,b],[r,y,z]];
+              for(let i=1;i<4;i++)tri(chipped[0],chipped[i],chipped[i+1],tint);
+              for(let i=0;i<5;i++){
+                const a=chipped[i],c=chipped[(i+1)%5];
+                face(c,a,[a[0],y-.052,a[2]],[c[0],y-.052,c[2]],'5f4937');
+              }
+            }
+          }
         }
       }
-      for(const side of [-1,1])box(side*(8+(wallX-8)/2),-.05,-1.97,wallX-8,.10,9.055,wallColor);
+      layBoards(-wallX,wallX,-24.12,-6.5,.035);
+      if(room==='river'){
+        layBoards(-wallX,wallX,1.28,frontZ);layBoards(-wallX,-3.2,-6.5,1.28);
+        layBoards(3.2,wallX,-6.5,1.28);layBoards(-3.2,3.2,-6.5,-2.56,.035);
+      }else layBoards(-wallX,wallX,-6.5,frontZ);
       // The working lantern's ceiling rose is pegged into a transverse tie beam.
       box(0,5.99,cueLamp.z,16.5,.24,.21,'573c2c');
       for(const side of [-1,1])box(8.12*side,6.40,cueLamp.z,.20,.72,.21,'553a2b');
@@ -3577,16 +3617,6 @@ function theatre(canvas,software=false) {
       const stone=[shade(pal.plaster,.54),shade(pal.plaster,.62),shade(pal.dado,.74),shade(pal.plaster,.58)];
       // Front walkway and side masonry terminate at the water line. The channel
       // beneath the arch sits below the two banks, leaving an actual opening.
-      for(let col=0;col<20;col++){
-        const x=-8+(col+.5)*.8;
-        for(let row=0;row<4;row++){
-          const z=-1.92+row*1.28;
-          if(river&&row<3&&Math.abs(x)<3.2)continue;
-          box(x,-.095,z,.795,.19,1.275,(river?stone:planks)[(col+row*3)%4]);
-        }
-        box(x,-.37,2.45,.8,.54,.20,river?shade(pal.dado,.82):wood);
-        if(!river)box(x,-.36,2.60,.58,.22,.04,shade(pal.trim,.82));
-      }
       // The foreground path sits on a coursed retaining wall, the wooden stages on a plinth.
       for(let row=0;row<4;row++){
         for(let col=0;col<13;col++){
@@ -3663,7 +3693,12 @@ function theatre(canvas,software=false) {
       });
     }
     const left=wx(33),rightEnd=wx(67),z=-.88,deckY=.98;
-    function deck(lo,hi){box((lo+hi)/2,deckY-.11,z,hi-lo,.22,.75,shade(pal.ink,1.35));box((lo+hi)/2,deckY-.035,z+.38,hi-lo,.047,.03,pal.trim)}
+    function deck(lo,hi){
+      const count=Math.ceil((hi-lo)/.38),width=(hi-lo)/count;
+      box((lo+hi)/2,deckY-.13,z,hi-lo,.18,.75,'4a382a');
+      for(let i=0;i<count;i++)box(lo+(i+.5)*width,deckY-.022,z,width-.006,.044,.75,['755a42','7c6249','705640'][i%3]);
+      box((lo+hi)/2,deckY-.06,z+.38,hi-lo,.047,.03,pal.trim);
+    }
     for(const x of room==='river'?[]:[wx(20),left-.18,rightEnd+.18,wx(78)]){
       box(x,.47,z,.115,.94,.28,pal.wood);box(x,.12,z,.29,.24,.43,shade(pal.wood,1.22));
     }
