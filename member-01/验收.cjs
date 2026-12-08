@@ -7,7 +7,10 @@ await p.goto(require('url').pathToFileURL(path.join(__dirname,'index.html')).hre
 await p.keyboard.down('w');await p.waitForTimeout(350);await p.keyboard.up('w');
 let moved=await p.evaluate(()=>camera.position.z<6.55);if(!moved)throw Error('movement');
 const proof=await p.evaluate(async()=>{
- const chunks=[],rec=new MediaRecorder(renderer.domElement.captureStream(12));rec.ondataavailable=e=>chunks.push(e.data);rec.start();
+ const canvas=document.createElement('canvas');canvas.width=640;canvas.height=360;
+ const ctx=canvas.getContext('2d');const capture=setInterval(()=>{renderer.render(scene,camera);ctx.drawImage(renderer.domElement,0,0,640,360);
+ if($('booth').open)ctx.drawImage($('shadow'),70,22,500,315);},100);
+ const chunks=[],rec=new MediaRecorder(canvas.captureStream(10));rec.ondataavailable=e=>chunks.push(e.data);rec.start();
  const delay=ms=>new Promise(r=>setTimeout(r,ms));
  function aim(mesh,x,z){camera.position.set(x,1.64,z);camera.lookAt(mesh.position);state.yaw=camera.rotation.y;state.pitch=camera.rotation.x;}
  const checks=[];
@@ -19,16 +22,16 @@ const proof=await p.evaluate(async()=>{
  look(Math.PI-state.yaw,0);for(let i=0;i<110;i++)walkAxis(0,.04);
  const dz=mark.z-crate.position.z;for(let i=0;i<100;i++)walkAxis(0,dz/100);
  interact();if(!state.delivered)throw Error('drop '+JSON.stringify(crate.position));await delay(500);
- use(screen,-1.6,-3.65,'screen');document.querySelector('#fit').click();$('arm').value=75;$('depth').value=5;$('lamp').value=0;$('perform').click();if(!progress.finished)throw Error('performance');
+ use(screen,-1.6,-3.65,'screen');document.querySelector('#fit').click();$('arm').value=75;$('depth').value=5;$('lamp').value=0;$('perform').click();if(!progress.finished)throw Error('performance');await delay(1100);
  $('leave').click();await delay(300);cameraAction('KeyP');cameraAction('KeyN');cameraAction('KeyF');
  aim(screen,1.95,-2);mask.position.z=-2;updateEncounter(.01);if(!encounter.caught)throw Error('capture');for(let i=0;i<4;i++)struggle();
  encounter.stun=0;camera.position.set(-1,1.64,-3.4);keys.add('ShiftLeft');updateEncounter(.01);if(!progress.alarm||!encounter.caught)throw Error('curtain');for(let i=0;i<4;i++)struggle();
- cameraAction('KeyV');await delay(550);cameraAction('KeyV');await delay(300);if(!$('footage').src)throw Error('recording');
+ cameraAction('KeyV');await delay(550);cameraAction('KeyV');await delay(300);if(!$('footage').src)throw Error('recording');await $('footage').play();await delay(120);if(!$('footage').videoWidth)throw Error('decode');$('footage').pause();
  cameraAction('KeyB');if(encounter.charge>=1)throw Error('battery');checks.push('curtain','record/stop','flash');
  pause();$('save').click();if(!localStorage.getItem(slot))throw Error('save');progress.finished=false;$('load').click();if(!progress.finished)throw Error('restore');checks.push('captured/escaped','photo','night','zoom','save/load');
- return await new Promise(resolve=>{rec.onstop=async()=>{const f=new FileReader();f.onload=()=>resolve({checks,video:f.result.split(',')[1]});f.readAsDataURL(new Blob(chunks,{type:rec.mimeType}));};rec.stop();});
+ return await new Promise(resolve=>{rec.onstop=async()=>{const f=new FileReader();f.onload=()=>resolve({checks,video:f.result.split(',')[1]});f.readAsDataURL(new Blob(chunks,{type:rec.mimeType}));};clearInterval(capture);rec.stop();});
  });
- if(errors.length)throw Error(errors.join(';'));if(name==='Chrome')fs.writeFileSync(path.join(__dirname,'实机流程.webm'),Buffer.from(proof.video,'base64'));
+ if(proof.video.length<4000)throw Error('empty video');if(errors.length)throw Error(errors.join(';'));if(name==='Chrome')fs.writeFileSync(path.join(__dirname,'实机流程.webm'),Buffer.from(proof.video,'base64'));
  await p.locator('summary').click();await p.click('#load');await p.click('#enter');await p.keyboard.press('Escape');await p.locator('#menu').waitFor({state:'visible'});
  await p.reload();await p.locator('summary').click();await p.click('#load');if(!await p.evaluate(()=>progress.finished))throw Error('reload');
  console.log(name,b.version(),proof.checks,'reload');
