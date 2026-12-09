@@ -1,0 +1,13 @@
+# 工作区临时文件
+.workbuddy/
+output/
+*.log
+*.tmp
+
+# 系统文件
+Thumbs.db
+.DS_Store
+desktop.ini
+
+# 大文件占位（如后续用 LFS 再放开）
+# *.mp4
