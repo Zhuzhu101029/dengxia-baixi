@@ -4,167 +4,329 @@
   "name": "戏院正门",
   "file": "01_戏院正门_灰盒.html",
   "lv": 1,
-  "note": "门楼，南向主入口"
+  "level": "一层",
+  "elevation": "±0.000",
+  "note": "门楼，南向主入口",
+  "basement": false
  },
  {
   "code": "02",
   "name": "接待大厅",
   "file": "02_接待大厅_灰盒.html",
   "lv": 1,
-  "note": "门厅，通观众厅"
+  "level": "一层",
+  "elevation": "±0.000",
+  "note": "门厅，通观众厅",
+  "basement": false
  },
  {
   "code": "03",
   "name": "售票账房",
   "file": "03_售票账房_灰盒.html",
   "lv": 1,
-  "note": "票据·账本"
+  "level": "一层",
+  "elevation": "±0.000",
+  "note": "票据·账本",
+  "basement": false
  },
  {
   "code": "04",
   "name": "值守门房",
   "file": "04_值守门房_灰盒.html",
   "lv": 1,
-  "note": "钥匙·登记簿"
+  "level": "一层",
+  "elevation": "±0.000",
+  "note": "钥匙·登记簿",
+  "basement": false
  },
  {
   "code": "05",
   "name": "后勤室",
   "file": "05_后勤室_灰盒.html",
   "lv": 1,
-  "note": "物资·下楼梯"
+  "level": "一层",
+  "elevation": "±0.000",
+  "note": "物资·下楼梯",
+  "basement": false
  },
  {
   "code": "06",
   "name": "观戏大厅",
   "file": "06_观戏大厅_灰盒.html",
   "lv": 1,
-  "note": "挑高观众席"
+  "level": "一层",
+  "elevation": "±0.000",
+  "note": "挑高观众席",
+  "basement": false
  },
  {
   "code": "07",
   "name": "长明戏台",
   "file": "07_长明戏台_灰盒.html",
   "lv": 1,
-  "note": "影窗·影灯"
+  "level": "一层",
+  "elevation": "±0.000",
+  "note": "影窗·影灯",
+  "basement": false
  },
  {
   "code": "08",
   "name": "戏台后台",
   "file": "08_戏台后台_灰盒.html",
   "lv": 1,
-  "note": "演出准备·上二层"
+  "level": "一层",
+  "elevation": "±0.000",
+  "note": "演出准备·上二层",
+  "basement": false
  },
  {
   "code": "09",
   "name": "影箱库",
   "file": "09_影箱库_灰盒.html",
   "lv": 1,
-  "note": "地下暗门"
+  "level": "一层",
+  "elevation": "±0.000",
+  "note": "地下暗门",
+  "basement": false
  },
  {
   "code": "10",
   "name": "刻影工坊",
   "file": "10_刻影工坊_灰盒.html",
   "lv": 1,
-  "note": "皮影修复"
+  "level": "一层",
+  "elevation": "±0.000",
+  "note": "皮影修复",
+  "basement": false
  },
  {
   "code": "11",
   "name": "师傅旧居",
   "file": "11_师傅旧居_灰盒.html",
   "lv": 1,
-  "note": "日记·信件"
+  "level": "一层",
+  "elevation": "±0.000",
+  "note": "日记·信件",
+  "basement": false
  },
  {
   "code": "12",
   "name": "乐器排练房",
   "file": "12_乐器排练房_灰盒.html",
   "lv": 1,
-  "note": "乐谱·乐器"
+  "level": "一层",
+  "elevation": "±0.000",
+  "note": "乐谱·乐器",
+  "basement": false
  },
  {
   "code": "13",
   "name": "杂物间",
   "file": "13_杂物间_灰盒.html",
   "lv": 1,
-  "note": "维修工具"
+  "level": "一层",
+  "elevation": "±0.000",
+  "note": "维修工具",
+  "basement": false
  },
  {
   "code": "14",
   "name": "弟子居室",
   "file": "14_弟子居室_灰盒.html",
   "lv": 1,
-  "note": "近期活动"
+  "level": "一层",
+  "elevation": "±0.000",
+  "note": "近期活动",
+  "basement": false
  },
  {
   "code": "19",
   "name": "设备室",
   "file": "19_设备室_灰盒.html",
   "lv": 1,
-  "note": "供电·照明"
+  "level": "一层",
+  "elevation": "±0.000",
+  "note": "供电·照明",
+  "basement": false
  },
  {
   "code": "15",
   "name": "藏影阁",
   "file": "15_藏影阁_灰盒.html",
   "lv": 2,
-  "note": "珍藏影人·样谱"
+  "level": "二层",
+  "elevation": "+6.000",
+  "note": "珍藏影人·样谱",
+  "basement": false
  },
  {
   "code": "16",
   "name": "二层观戏廊",
   "file": "16_二层观戏廊_灰盒.html",
   "lv": 2,
-  "note": "环廊观戏"
+  "level": "二层",
+  "elevation": "+6.000",
+  "note": "环廊观戏",
+  "basement": false
  },
  {
   "code": "20",
   "name": "戏班档案室",
   "file": "20_戏班档案室_灰盒.html",
   "lv": 2,
-  "note": "旧档案·剧本"
+  "level": "二层",
+  "elevation": "+6.000",
+  "note": "旧档案·剧本",
+  "basement": false
  },
  {
   "code": "21",
   "name": "旧排练室",
   "file": "21_旧排练室_灰盒.html",
   "lv": 2,
-  "note": "动作记录"
+  "level": "二层",
+  "elevation": "+6.000",
+  "note": "动作记录",
+  "basement": false
  },
  {
   "code": "22",
   "name": "戏服储藏室",
   "file": "22_戏服储藏室_灰盒.html",
   "lv": 2,
-  "note": "戏服·箱柜"
+  "level": "二层",
+  "elevation": "+6.000",
+  "note": "戏服·箱柜",
+  "basement": false
  },
  {
   "code": "23",
   "name": "灯光控制室",
   "file": "23_灯光控制室_灰盒.html",
   "lv": 2,
-  "note": "灯光机关"
+  "level": "二层",
+  "elevation": "+6.000",
+  "note": "灯光机关",
+  "basement": false
  },
  {
   "code": "24",
   "name": "旧休息室",
   "file": "24_旧休息室_灰盒.html",
   "lv": 2,
-  "note": "人物往事"
+  "level": "二层",
+  "elevation": "+6.000",
+  "note": "人物往事",
+  "basement": false
  },
  {
   "code": "25",
   "name": "维修间",
   "file": "25_维修间_灰盒.html",
   "lv": 2,
-  "note": "备用器材"
+  "level": "二层",
+  "elevation": "+6.000",
+  "note": "备用器材",
+  "basement": false
  },
  {
   "code": "26",
   "name": "封闭包厢",
   "file": "26_封闭包厢_灰盒.html",
   "lv": 2,
-  "note": "隐藏线索"
+  "level": "二层",
+  "elevation": "+6.000",
+  "note": "隐藏线索",
+  "basement": false
+ },
+ {
+  "code": "18",
+  "name": "封存室",
+  "file": "18_封存室_灰盒.html",
+  "lv": 0,
+  "level": "地下层",
+  "elevation": "-3.000",
+  "note": "戏班遗物·真相",
+  "basement": true
+ },
+ {
+  "code": "17",
+  "name": "地下储藏室",
+  "file": "17_地下储藏室_灰盒.html",
+  "lv": 0,
+  "level": "地下层",
+  "elevation": "-3.000",
+  "note": "木箱·旧物",
+  "basement": true
+ },
+ {
+  "code": "27",
+  "name": "旧器材库",
+  "file": "27_旧器材库_灰盒.html",
+  "lv": 0,
+  "level": "地下层",
+  "elevation": "-3.000",
+  "note": "废弃演出器材",
+  "basement": true
+ },
+ {
+  "code": "28",
+  "name": "旧道具修理室",
+  "file": "28_旧道具修理室_灰盒.html",
+  "lv": 0,
+  "level": "地下层",
+  "elevation": "-3.000",
+  "note": "废旧道具·工具",
+  "basement": true
+ },
+ {
+  "code": "29",
+  "name": "废弃机房",
+  "file": "29_废弃机房_灰盒.html",
+  "lv": 0,
+  "level": "地下层",
+  "elevation": "-3.000",
+  "note": "旧电机·管线",
+  "basement": true
+ },
+ {
+  "code": "30",
+  "name": "清洁杂物间",
+  "file": "30_清洁杂物间_灰盒.html",
+  "lv": 0,
+  "level": "地下层",
+  "elevation": "-3.000",
+  "note": "后勤工具",
+  "basement": true
+ },
+ {
+  "code": "31",
+  "name": "封闭储物间",
+  "file": "31_封闭储物间_灰盒.html",
+  "lv": 0,
+  "level": "地下层",
+  "elevation": "-3.000",
+  "note": "被遗忘的旧物",
+  "basement": true
+ },
+ {
+  "code": "32",
+  "name": "地下配电室",
+  "file": "32_地下配电室_灰盒.html",
+  "lv": 0,
+  "level": "地下层",
+  "elevation": "-3.000",
+  "note": "供电恢复机关",
+  "basement": true
+ },
+ {
+  "code": "33",
+  "name": "管线检修室",
+  "file": "33_管线检修室_灰盒.html",
+  "lv": 0,
+  "level": "地下层",
+  "elevation": "-3.000",
+  "note": "维修记录",
+  "basement": true
  }
 ]
