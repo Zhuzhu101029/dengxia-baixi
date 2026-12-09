@@ -84,11 +84,12 @@ function recordView(){
   const ctx=capture.getContext('2d'),stream=capture.captureStream(12),chunks=[];
   const paint=()=>{renderer.render(scene,camera);ctx.drawImage(renderer.domElement,0,0,640,360);};
   const timer=setInterval(paint,84);paint();
-  const active=new MediaRecorder(stream);recorder=active;
+  const mimeType=['video/webm;codecs=vp8','video/webm'].find(type=>MediaRecorder.isTypeSupported(type));
+  const active=new MediaRecorder(stream,mimeType?{mimeType}:undefined);recorder=active;
   active.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
   active.onstop=()=>{clearInterval(timer);stream.getTracks().forEach(t=>t.stop());if(footageUrl)URL.revokeObjectURL(footageUrl);
     footageUrl=URL.createObjectURL(new Blob(chunks,{type:active.mimeType}));$('footage').src=footageUrl;$('footage').hidden=false;note('已录像，暂停查看。');};
-  active.start();setTimeout(()=>{if(active.state==='recording')active.stop();},30000);note('正在录像，V 停止，最长 30 秒。');
+  active.start(250);paint();setTimeout(()=>{if(active.state==='recording')active.stop();},30000);note('正在录像，V 停止，最长 30 秒。');
  }catch{note('录像未能启动，可按 P 拍照。');}
 }
 function cameraAction(code){

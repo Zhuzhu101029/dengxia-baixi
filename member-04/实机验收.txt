@@ -1,0 +1,18 @@
+Chrome 158.0.8127.108 [
+  'bill',    'badge',
+  'door',    'drawer',
+  'crate',   'screen',
+  'curtain', 'record/stop',
+  'flash',   'captured/escaped',
+  'photo',   'night',
+  'zoom',    'save/load'
+] reload
+Edge 158.0.4370.61 [
+  'badge',   'door',
+  'drawer',  'bill',
+  'crate',   'screen',
+  'curtain', 'record/stop',
+  'flash',   'captured/escaped',
+  'photo',   'night',
+  'zoom',    'save/load'
+] reload

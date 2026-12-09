@@ -26,7 +26,7 @@ const proof=await p.evaluate(async()=>{
  $('leave').click();await delay(300);cameraAction('KeyP');cameraAction('KeyN');cameraAction('KeyF');
  aim(screen,1.95,-2);mask.position.z=-2;updateEncounter(.01);if(!encounter.caught)throw Error('capture');for(let i=0;i<4;i++)struggle();
  encounter.stun=0;camera.position.set(-1,1.64,-3.4);keys.add('ShiftLeft');updateEncounter(.01);if(!progress.alarm||!encounter.caught)throw Error('curtain');for(let i=0;i<4;i++)struggle();
- cameraAction('KeyV');await delay(550);cameraAction('KeyV');await delay(300);if(!$('footage').src)throw Error('recording');await $('footage').play();await delay(120);if(!$('footage').videoWidth)throw Error('decode');$('footage').pause();
+ cameraAction('KeyV');await delay(2500);cameraAction('KeyV');for(let i=0;i<40&&!$('footage').src;i++)await delay(100);if(!$('footage').src)throw Error('recording');await $('footage').play();await delay(120);if(!$('footage').videoWidth)throw Error('decode');$('footage').pause();
  cameraAction('KeyB');if(encounter.charge>=1)throw Error('battery');checks.push('curtain','record/stop','flash');
  pause();$('save').click();if(!localStorage.getItem(slot))throw Error('save');progress.finished=false;$('load').click();if(!progress.finished)throw Error('restore');checks.push('captured/escaped','photo','night','zoom','save/load');
  return await new Promise(resolve=>{rec.onstop=async()=>{const f=new FileReader();f.onload=()=>resolve({checks,video:f.result.split(',')[1]});f.readAsDataURL(new Blob(chunks,{type:rec.mimeType}));};clearInterval(capture);rec.stop();});
