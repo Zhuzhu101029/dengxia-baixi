@@ -12,7 +12,7 @@ const screen=box(-1.6,1.55,-4.72,1.75,1.21,.04,paper);
 addProp('bill',bill,'检查 · 演出戏单');addProp('drawer',drawer,'检查 · 头茬分格柜');addProp('screen',screen,'检查 · 麻纸影窗');
 function emitStage(id,detail={}){window.dispatchEvent(new CustomEvent('theatre:event',{detail:{id,...detail}}));}
 function inspectProp(id){
-  if(id==='bill'){progress.bill=true;note('戏单背面：手签举过肩，灯守中线，身签贴窗。');emitStage('clue.bill');}
+  if(id==='bill'){progress.bill=true;note('双合班《火焚》残单：手签举过肩，灯守中线，身签贴窗。');emitStage('clue.bill');}
   else if(id==='drawer'){drawer.position.z=drawer.position.z===-10.49?-10.18:-10.49;progress.head=true;note('头茬收入影偶包。柜底的木轮响了，蹲下可避开巡影。');emitStage('clue.head');}
   else if(id==='screen'){
     if(!state.delivered){note('窗架空着，台侧金线内留有影箱底印。');return true;}
@@ -39,7 +39,7 @@ function drawShadow(){
   if(progress.fitted){g.beginPath();g.ellipse(0,-76,17,20,0,0,7);g.fill();g.beginPath();g.moveTo(12,-84);g.lineTo(27,-75);g.lineTo(12,-72);g.fill();}
   const handX=12+45*Math.cos(a),handY=-48-42*Math.sin(a);
   limb(10,-47,handX,handY);limb(-10,-47,-43,-30);g.lineWidth=2;g.strokeStyle='#77624e';limb(handX,handY,80,103);limb(-43,-30,-72,100);limb(0,-50,0,110);g.restore();
-  $('direction').textContent=progress.finished?'演出已复原，可继续排演。':progress.bill?'旧戏单：手签举过肩，灯守中线，身签贴窗。':'纸边留有戏单印记，前厅或许还存着底稿。';
+  $('direction').textContent=progress.finished?'《火焚》试排完成。第四折须由两人合签，独自举起手签只能复原这一段。':progress.bill?'旧戏单：手签举过肩，灯守中线，身签贴窗。':'纸边留有戏单印记，前厅或许还存着底稿。';
 }
 for(const id of ['arm','lamp','depth'])$(id).oninput=drawShadow;
 $('fit').onclick=()=>{if(progress.head){progress.fitted=true;drawShadow();}else $('direction').textContent='桩上缺一枚头茬，后台分格柜仍关着。';};
