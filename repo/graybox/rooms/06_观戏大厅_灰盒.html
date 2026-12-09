@@ -54624,18 +54624,20 @@ camera.lookAt(0.00, 0.40, 0.00);
 
 /* ---------- 光照：窗光（冷）+ 室内暖灯 ---------- */
 // 灰盒用途是"看清体块关系"，所以环境光给足，避免暗角吞掉家具轮廓
-scene.add(new THREE.HemisphereLight(0x9aa8bc, 0x4a3826, 2.2));
-scene.add(new THREE.AmbientLight(0xfff0d8, 0.9));
-const sun = new THREE.DirectionalLight(0xdce6f5, 2.6);
+// 地下层无窗，环境光加倍（否则一片黑）
+const IS_BASEMENT = false;
+scene.add(new THREE.HemisphereLight(0x9aa8bc, 0x4a3826, IS_BASEMENT ? 4.2 : 2.2));
+scene.add(new THREE.AmbientLight(0xfff0d8, IS_BASEMENT ? 2.0 : 0.9));
+const sun = new THREE.DirectionalLight(0xdce6f5, IS_BASEMENT ? 1.2 : 2.6);
 sun.position.set(0.96, 7.70, 29.16);
 scene.add(sun);
 const warm = new THREE.PointLight(0xffc47a, 16, 37.17, 1.4);
 warm.position.set(0, 3.03, 5.83);
 scene.add(warm);
-const fill = new THREE.PointLight(0xd8b088, 22, 30, 1.4);
+const fill = new THREE.PointLight(0xd8b088, IS_BASEMENT ? 40 : 22, 30, 1.4);
 fill.position.set(-ROOM.w * 0.3, ROOM.h * 0.75, -ROOM.d * 0.3);
 scene.add(fill);
-const fill2 = new THREE.PointLight(0xc8d4e8, 18, 30, 1.4);
+const fill2 = new THREE.PointLight(0xc8d4e8, IS_BASEMENT ? 34 : 18, 30, 1.4);
 fill2.position.set(ROOM.w * 0.32, ROOM.h * 0.7, ROOM.d * 0.28);
 scene.add(fill2);
 
@@ -54675,7 +54677,10 @@ const cutMat = new THREE.MeshStandardMaterial({ color: 0x9a7a52, roughness: 0.8 
 if (CUT_SOUTH) box(rw, 0.06, 0.10, 0, 0.03, -hz, cutMat);
 if (CUT_WEST)  box(0.10, 0.06, rd, -hx, 0.03, 0, cutMat);
 
-/* 北墙开窗（采光来源，古建木格窗） */
+/* 北墙开窗（采光来源，古建木格窗）；地下层无窗，整墙封闭 */
+if (IS_BASEMENT) {
+  box(rw, rh, 0.22, 0, rh / 2, hz, M.wall);   // 地下层北墙整面封闭
+} else {
 const winW = Math.min(rw * 0.5, 3.2), winH = Math.min(rh * 0.42, 2.2);
 const winY = rh * 0.55;
 box((rw - winW) / 2, rh, 0.22, -(rw + winW) / 4, rh / 2, hz, M.wall);
@@ -54686,24 +54691,30 @@ box(winW, winH, 0.05, 0, winY, hz - 0.08,
     new THREE.MeshStandardMaterial({ color: 0xa8c0d8, roughness: 0.25, transparent: true, opacity: 0.28, emissive: 0x22303c, emissiveIntensity: 0.6 }));
 for (let i = 1; i < 4; i++) box(0.06, winH, 0.06, -winW / 2 + i * winW / 4, winY, hz - 0.12, M.wood);
 box(winW, 0.06, 0.06, 0, winY, hz - 0.12, M.wood);
+}
 
-/* 南墙门洞（朝走廊） */
+/* 南墙门洞（朝走廊）——用半透明深色表示"可通行开口"，避免在暗环境里成黑洞 */
 const doorW = Math.min(1.6, rw * 0.3), doorH = 2.4;
-box(doorW, doorH, 0.06, 0, doorH / 2, -hz + 0.14, M.dark);
+const doorMat = new THREE.MeshStandardMaterial({
+  color: 0x1a1410, roughness: 0.95, transparent: true, opacity: 0.45,
+  side: THREE.DoubleSide
+});
+box(doorW, doorH, 0.06, 0, doorH / 2, -hz + 0.14, doorMat);
 box(0.05, doorH, 0.05, -doorW / 2, doorH / 2, -hz + 0.1, M.wood);
 box(0.05, doorH, 0.05,  doorW / 2, doorH / 2, -hz + 0.1, M.wood);
 box(doorW + 0.1, 0.08, 0.05, 0, doorH, -hz + 0.1, M.wood);
 
 /* ---------- 家具/道具 ---------- */
 const matFor = (label) => {
-  if (/影窗|样谱|挂墙|纸|戏单/.test(label)) return M.paper;
+  if (/影窗|样谱|挂墙|纸|戏单|记录本|开关面板/.test(label)) return M.paper;
   if (/灯/.test(label)) return M.glow;
-  if (/影箱|箱柜|衣箱|档案|票据|影人柜|戏服柜|器材架|物资架|工具架|乐器箱|道具柜|衣柜|钥匙柜|配电|配电极|档案架|影人挂架|分格柜|抽屉柜|亮子箱|铜器箱|剧本箱|颜料架|乐器架|挂架|木牌/.test(label)) return M.wood;
-  if (/座椅|长椅|长榻|练功垫|木床|长椅|包厢/.test(label)) return M.cloth;
-  if (/蜡版|台面|柜台|控制台|维修台|化妆台|账桌|书桌|阅档桌|登记桌|茶几|台|桌|枣木板|工作台/.test(label)) return M.wood;
-  if (/灯柱|立灯|雕凿|铁笔|锥子/.test(label)) return M.metal;
+  if (/影箱|箱柜|衣箱|档案|票据|影人柜|戏服柜|器材架|物资架|工具架|乐器箱|道具柜|衣柜|钥匙柜|配电|配电极|档案架|影人挂架|分格柜|抽屉柜|亮子箱|铜器箱|剧本箱|颜料架|乐器架|挂架|木牌|木箱|封存|储物架|资料架|器材架|零件箱|道具箱|皮箱|影人匣|电缆盘/.test(label)) return M.wood;
+  if (/座椅|长椅|长榻|练功垫|木床|包厢/.test(label)) return M.cloth;
+  if (/蜡版|台面|柜台|控制台|维修台|化妆台|账桌|书桌|阅档桌|登记桌|茶几|台|桌|枣木板|工作台|供桌|检修台|修理台/.test(label)) return M.wood;
+  if (/灯柱|立灯|雕凿|铁笔|锥子|电机|管线|桥架|工具$|开关/.test(label)) return M.metal;
   if (/牛皮|成品影人|醒皮|影人片|老影人/.test(label)) return M.hide;
-  if (/影偶包|布/.test(label)) return M.cloth;
+  if (/影偶包|布|水桶|扫帚|拖把/.test(label)) return M.cloth;
+  if (/瓦罐|陶罐/.test(label)) return M.dark;
   return M.wood;
 };
 

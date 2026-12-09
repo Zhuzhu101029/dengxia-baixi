@@ -13,6 +13,7 @@ _GRAYBOX = os.path.dirname(BASE)
 THREE_SRC = io.open(os.path.join(_GRAYBOX, 'vendor', 'three.module.js'), encoding='utf-8').read()
 
 # ---------------- 轴网（单位 m，严格按修订版平面图） ----------------
+# ===== 地上（一层/二层）=====
 # X 轴（1-6）：7.2 / 2.4 / 9.6 / 2.4 / 7.2 = 28.8
 XS = [0.0, 7.2, 9.6, 19.2, 21.6, 28.8]   # 1,2,3,4,5,6 轴
 # Z 轴（A-F）：6.0 / 7.2 / 18.0 / 7.2 / 6.0 = 44.4（A=0 南 → F=44.4 北）
@@ -20,11 +21,22 @@ ZS = {'A': 0.0, 'B': 6.0, 'C': 13.2, 'D': 31.2, 'E': 38.4, 'F': 44.4}
 # 观戏大厅内部 C-D 段被侧房切分：13/14 占 C-D 上半，05/19 占下半
 Z_MID = 22.2   # C-D 段中点（13.2 + 18.0/2）
 
-def X(i):  # 轴号 1..6
-    return XS[i - 1]
+# ===== 地下层 −3.000（轴网独立，与地上不同）=====
+# X 轴（1-4）：5.4 / 7.8 / 6.6 = 24.0
+XSB = [0.0, 5.4, 13.2, 19.8]             # 1,2,3,4 轴（注意 19.8 是 3 轴，24.0 是 4 轴）
+XSB.append(24.0)
+# Z 轴（A-E）：5.8 / 6.2 / 6.6 / 6.2 / 3.2 = 27.0（A=0 南 → E=27.0 北）
+# 其中 E 轴以南 3.2m 为"未开挖区域"，不计入可用空间
+ZSB = {'A': 0.0, 'B': 5.8, 'C': 12.0, 'D': 18.6, 'E': 24.8}
+ZSB_UNEXCAVATED = (24.8, 28.0)   # 未开挖区域（3.2m）
 
-def Z(a):
-    return ZS[a]
+
+def X(i, basement=False):  # 轴号
+    return (XSB if basement else XS)[i - 1]
+
+
+def Z(a, basement=False):
+    return (ZSB if basement else ZS)[a]
 
 # ---------------- 房间表（严格按修订版一层平面图） ----------------
 # x1,x2 用轴号；z1,z2 用轴字母（南→北）；zmid 用于 C-D 段被切分的房间
@@ -55,11 +67,25 @@ ROOMS = [
     dict(code='24', name='旧休息室',      x=(5, 6), z=('C', 'D'), note='人物往事', lv=2, z1=Z_MID),
     dict(code='25', name='维修间',        x=(1, 2), z=('B', 'C'), note='备用器材', lv=2),
     dict(code='26', name='封闭包厢',      x=(5, 6), z=('B', 'C'), note='隐藏线索', lv=2),
+    # ===== 地下层 −3.000（轴网独立：X 1-4 = 5.4/7.8/6.6，Z A-E = 5.8/6.2/6.6/6.2）=====
+    # 北侧 A-B 段（进深 5.8m）
+    dict(code='18', name='封存室',        x=(2, 3), z=('A', 'B'), note='戏班遗物·真相', lv=0, basement=True),
+    dict(code='17', name='地下储藏室',    x=(1, 2), z=('A', 'B'), note='木箱·旧物', lv=0, basement=True),
+    dict(code='27', name='旧器材库',      x=(3, 4), z=('A', 'B'), note='废弃演出器材', lv=0, basement=True),
+    # 中部 B-C 段（进深 6.2m）
+    dict(code='28', name='旧道具修理室',  x=(2, 3), z=('B', 'C'), note='废旧道具·工具', lv=0, basement=True),
+    dict(code='29', name='废弃机房',      x=(3, 4), z=('B', 'C'), note='旧电机·管线', lv=0, basement=True),
+    # 中部 C-D 段（进深 6.6m）
+    dict(code='30', name='清洁杂物间',    x=(1, 2), z=('C', 'D'), note='后勤工具', lv=0, basement=True),
+    dict(code='31', name='封闭储物间',    x=(2, 3), z=('C', 'D'), note='被遗忘的旧物', lv=0, basement=True),
+    # 南侧 D-E 段（进深 6.2m）
+    dict(code='32', name='地下配电室',    x=(2, 3), z=('D', 'E'), note='供电恢复机关', lv=0, basement=True),
+    dict(code='33', name='管线检修室',    x=(3, 4), z=('D', 'E'), note='维修记录', lv=0, basement=True),
 ]
 
 # 层高
-LEVEL_H = {1: 6.0, 2: 3.6}      # 一层 ±0→+6.0；二层 +6.0→+9.6 檐口
-LEVEL_Z = {1: 0.0, 2: 6.0}
+LEVEL_H = {0: 3.0, 1: 6.0, 2: 3.6}   # 地下 −3.0→±0.0；一层 ±0→+6.0；二层 +6.0→+9.6
+LEVEL_Z = {0: -3.0, 1: 0.0, 2: 6.0}
 
 # ---------------- 家具坐标自适应收拢 ----------------
 # 家具坐标是按"标准房间 7.2×7.2"手写的局部坐标（房间中心为原点）。
@@ -68,7 +94,7 @@ LEVEL_Z = {1: 0.0, 2: 6.0}
 #
 # 例外：部分房间的家具是按实际房间尺寸精确摆放的（如 07 戏台的影窗贴台口），
 # 这类房间在 PRECISE_ROOMS 里登记，跳过收拢，避免层次被压塌。
-PRECISE_ROOMS = {'07', '08', '12', '15'}
+PRECISE_ROOMS = {'07', '08', '12', '15', '17', '18', '27', '28', '29', '30', '31', '32', '33'}
 
 
 def fit_furniture(F, w, d, margin=0.35, code=None):
@@ -340,6 +366,72 @@ def furniture(code):
     elif code == '26':  # 封闭包厢
         b(1.8, 0.45, 0.8, 0, 0.22, 1.4, '长椅')
         b(0.6, 0.7, 0.6, 0, 0.35, 0.4, '小几')
+    # ===== 地下层 −3.000 =====
+    elif code == '17':  # 地下储藏室（木箱·旧物）
+        for i in range(3):
+            for k in range(2):
+                b(1.00, 0.60, 0.75, -1.40 + i * 1.40, 0.30 + k * 0.62, -1.10, '木箱')
+        b(0.80, 1.60, 0.45, 1.90, 0.80, 1.60, '杂物架')
+        b(0.60, 0.50, 0.50, -1.80, 0.25, 1.60, '陶罐')
+    elif code == '18':  # 封存室（戏班遗物·真相）——剧情核心房间
+        # 封条木箱（戏班遗物，分三处封存）
+        for i in range(3):
+            b(0.90, 0.70, 0.70, -1.30 + i * 1.30, 0.35, -1.30, '封存木箱')
+        # 供桌 + 瓦罐（呼应"还愿戏唱完即焚，灰装瓦罐埋西墙根"）
+        b(1.20, 0.75, 0.60, 0, 0.38, 1.40, '供桌')
+        b(0.32, 0.40, 0.32, -0.30, 0.95, 1.40, '瓦罐')
+        b(0.28, 0.36, 0.28, 0.30, 0.93, 1.40, '瓦罐')
+        # 西墙根的埋灰痕迹（地面凹陷示意）
+        b(0.80, 0.04, 0.60, -2.00, 0.02, 1.80, '西墙根埋灰处', kind='mat')
+        # 影人匣（"火中人"六根签的影人）
+        b(0.70, 0.30, 0.40, 1.80, 0.15, 1.60, '影人匣')
+    elif code == '27':  # 旧器材库（废弃演出器材）
+        for i in range(3):
+            b(1.10, 1.80, 0.55, -1.50 + i * 1.50, 0.90, -1.80, '器材架')
+        b(1.40, 0.90, 0.80, 0, 0.45, 1.20, '布景片堆')
+        b(0.70, 0.70, 0.70, 1.80, 0.35, 1.60, '道具箱')
+    elif code == '28':  # 旧道具修理室（废旧道具·工具）
+        b(2.00, 0.85, 0.85, 0, 0.43, 1.40, '修理台')
+        b(0.50, 0.10, 0.35, -0.40, 0.90, 1.40, '待修道具')
+        b(0.08, 1.60, 2.00, -2.60, 1.70, -0.60, '工具挂板')
+        for i in range(6):
+            b(0.04, 0.30, 0.04, -2.56, 1.70, -1.40 + i * 0.32, '工具')
+        b(0.90, 0.60, 0.60, 1.90, 0.30, -1.60, '零件箱')
+    elif code == '29':  # 废弃机房（旧电机·管线）
+        b(1.40, 1.20, 1.00, -1.40, 0.60, -1.20, '旧电机')
+        b(0.90, 1.80, 0.70, 1.60, 0.90, -1.60, '配电柜')
+        # 管线（沿墙的水平管）
+        b(4.20, 0.12, 0.12, 0, 2.30, 1.90, '管线', kind='cord')
+        b(0.12, 0.12, 3.60, 2.30, 2.20, 0, '管线', kind='cord')
+        b(0.60, 0.60, 0.60, 1.40, 0.30, 1.60, '工具箱')
+    elif code == '30':  # 清洁杂物间（后勤工具）
+        b(1.60, 1.80, 0.50, -1.60, 0.90, -1.80, '工具架')
+        b(0.80, 0.60, 0.60, 1.20, 0.30, 1.40, '水桶')
+        b(0.50, 1.40, 0.15, 2.20, 0.70, 0.60, '扫帚拖把')
+        # 密道口（通旧舞台地基，已封堵）
+        b(1.00, 1.60, 0.20, -2.20, 0.80, 2.00, '封堵密道口', kind='doorway')
+    elif code == '31':  # 封闭储物间（被遗忘的旧物）
+        for i in range(3):
+            b(1.00, 1.70, 0.60, -1.60 + i * 1.60, 0.85, -1.80, '储物架')
+        b(1.20, 0.80, 0.80, 0, 0.40, 1.40, '大木箱')
+        b(0.70, 0.50, 0.50, 1.80, 0.25, 1.60, '旧皮箱')
+    elif code == '32':  # 地下配电室（供电恢复机关）——游戏机制房间
+        # 主配电柜（供电恢复的交互点）
+        b(1.80, 1.90, 0.60, -1.20, 0.95, -1.80, '主配电柜')
+        b(0.90, 1.60, 0.55, 1.40, 0.80, -1.80, '副配电柜')
+        # 闸刀开关面板（交互点，用薄片示意）
+        b(0.50, 0.70, 0.08, -1.20, 1.40, -2.06, '闸刀开关面板')
+        b(0.40, 0.40, 0.40, 0, 0.20, 0.80, '电缆盘')
+        # 电缆桥架（顶部）
+        b(4.40, 0.10, 0.30, 0, 2.40, -0.60, '电缆桥架', kind='cord')
+    elif code == '33':  # 管线检修室（维修记录）
+        b(1.60, 0.85, 0.75, 0, 0.43, 1.20, '检修台')
+        b(0.40, 0.12, 0.30, -0.40, 0.90, 1.20, '维修记录本')
+        b(0.90, 1.70, 0.45, 1.90, 0.85, -1.60, '资料架')
+        # 管线穿墙
+        b(0.14, 0.14, 3.40, -2.00, 2.10, 0, '管线', kind='cord')
+        b(3.40, 0.14, 0.14, 0, 1.90, -1.90, '管线', kind='cord')
+        b(0.60, 0.60, 0.60, -1.60, 0.30, 1.60, '工具箱')
     return F
 
 
@@ -398,18 +490,20 @@ camera.lookAt(__TGX__, __TGY__, __TGZ__);
 
 /* ---------- 光照：窗光（冷）+ 室内暖灯 ---------- */
 // 灰盒用途是"看清体块关系"，所以环境光给足，避免暗角吞掉家具轮廓
-scene.add(new THREE.HemisphereLight(0x9aa8bc, 0x4a3826, 2.2));
-scene.add(new THREE.AmbientLight(0xfff0d8, 0.9));
-const sun = new THREE.DirectionalLight(0xdce6f5, 2.6);
+// 地下层无窗，环境光加倍（否则一片黑）
+const IS_BASEMENT = __IS_BASEMENT__;
+scene.add(new THREE.HemisphereLight(0x9aa8bc, 0x4a3826, IS_BASEMENT ? 4.2 : 2.2));
+scene.add(new THREE.AmbientLight(0xfff0d8, IS_BASEMENT ? 2.0 : 0.9));
+const sun = new THREE.DirectionalLight(0xdce6f5, IS_BASEMENT ? 1.2 : 2.6);
 sun.position.set(__SUNX__, __SUNY__, __SUNZ__);
 scene.add(sun);
 const warm = new THREE.PointLight(0xffc47a, __WARM__, __WARMDIST__, 1.4);
 warm.position.set(0, __WARMY__, __WARMZ__);
 scene.add(warm);
-const fill = new THREE.PointLight(0xd8b088, 22, 30, 1.4);
+const fill = new THREE.PointLight(0xd8b088, IS_BASEMENT ? 40 : 22, 30, 1.4);
 fill.position.set(-ROOM.w * 0.3, ROOM.h * 0.75, -ROOM.d * 0.3);
 scene.add(fill);
-const fill2 = new THREE.PointLight(0xc8d4e8, 18, 30, 1.4);
+const fill2 = new THREE.PointLight(0xc8d4e8, IS_BASEMENT ? 34 : 18, 30, 1.4);
 fill2.position.set(ROOM.w * 0.32, ROOM.h * 0.7, ROOM.d * 0.28);
 scene.add(fill2);
 
@@ -449,7 +543,10 @@ const cutMat = new THREE.MeshStandardMaterial({ color: 0x9a7a52, roughness: 0.8 
 if (CUT_SOUTH) box(rw, 0.06, 0.10, 0, 0.03, -hz, cutMat);
 if (CUT_WEST)  box(0.10, 0.06, rd, -hx, 0.03, 0, cutMat);
 
-/* 北墙开窗（采光来源，古建木格窗） */
+/* 北墙开窗（采光来源，古建木格窗）；地下层无窗，整墙封闭 */
+if (IS_BASEMENT) {
+  box(rw, rh, 0.22, 0, rh / 2, hz, M.wall);   // 地下层北墙整面封闭
+} else {
 const winW = Math.min(rw * 0.5, 3.2), winH = Math.min(rh * 0.42, 2.2);
 const winY = rh * 0.55;
 box((rw - winW) / 2, rh, 0.22, -(rw + winW) / 4, rh / 2, hz, M.wall);
@@ -460,24 +557,30 @@ box(winW, winH, 0.05, 0, winY, hz - 0.08,
     new THREE.MeshStandardMaterial({ color: 0xa8c0d8, roughness: 0.25, transparent: true, opacity: 0.28, emissive: 0x22303c, emissiveIntensity: 0.6 }));
 for (let i = 1; i < 4; i++) box(0.06, winH, 0.06, -winW / 2 + i * winW / 4, winY, hz - 0.12, M.wood);
 box(winW, 0.06, 0.06, 0, winY, hz - 0.12, M.wood);
+}
 
-/* 南墙门洞（朝走廊） */
+/* 南墙门洞（朝走廊）——用半透明深色表示"可通行开口"，避免在暗环境里成黑洞 */
 const doorW = Math.min(1.6, rw * 0.3), doorH = 2.4;
-box(doorW, doorH, 0.06, 0, doorH / 2, -hz + 0.14, M.dark);
+const doorMat = new THREE.MeshStandardMaterial({
+  color: 0x1a1410, roughness: 0.95, transparent: true, opacity: 0.45,
+  side: THREE.DoubleSide
+});
+box(doorW, doorH, 0.06, 0, doorH / 2, -hz + 0.14, doorMat);
 box(0.05, doorH, 0.05, -doorW / 2, doorH / 2, -hz + 0.1, M.wood);
 box(0.05, doorH, 0.05,  doorW / 2, doorH / 2, -hz + 0.1, M.wood);
 box(doorW + 0.1, 0.08, 0.05, 0, doorH, -hz + 0.1, M.wood);
 
 /* ---------- 家具/道具 ---------- */
 const matFor = (label) => {
-  if (/影窗|样谱|挂墙|纸|戏单/.test(label)) return M.paper;
+  if (/影窗|样谱|挂墙|纸|戏单|记录本|开关面板/.test(label)) return M.paper;
   if (/灯/.test(label)) return M.glow;
-  if (/影箱|箱柜|衣箱|档案|票据|影人柜|戏服柜|器材架|物资架|工具架|乐器箱|道具柜|衣柜|钥匙柜|配电|配电极|档案架|影人挂架|分格柜|抽屉柜|亮子箱|铜器箱|剧本箱|颜料架|乐器架|挂架|木牌/.test(label)) return M.wood;
-  if (/座椅|长椅|长榻|练功垫|木床|长椅|包厢/.test(label)) return M.cloth;
-  if (/蜡版|台面|柜台|控制台|维修台|化妆台|账桌|书桌|阅档桌|登记桌|茶几|台|桌|枣木板|工作台/.test(label)) return M.wood;
-  if (/灯柱|立灯|雕凿|铁笔|锥子/.test(label)) return M.metal;
+  if (/影箱|箱柜|衣箱|档案|票据|影人柜|戏服柜|器材架|物资架|工具架|乐器箱|道具柜|衣柜|钥匙柜|配电|配电极|档案架|影人挂架|分格柜|抽屉柜|亮子箱|铜器箱|剧本箱|颜料架|乐器架|挂架|木牌|木箱|封存|储物架|资料架|器材架|零件箱|道具箱|皮箱|影人匣|电缆盘/.test(label)) return M.wood;
+  if (/座椅|长椅|长榻|练功垫|木床|包厢/.test(label)) return M.cloth;
+  if (/蜡版|台面|柜台|控制台|维修台|化妆台|账桌|书桌|阅档桌|登记桌|茶几|台|桌|枣木板|工作台|供桌|检修台|修理台/.test(label)) return M.wood;
+  if (/灯柱|立灯|雕凿|铁笔|锥子|电机|管线|桥架|工具$|开关/.test(label)) return M.metal;
   if (/牛皮|成品影人|醒皮|影人片|老影人/.test(label)) return M.hide;
-  if (/影偶包|布/.test(label)) return M.cloth;
+  if (/影偶包|布|水桶|扫帚|拖把/.test(label)) return M.cloth;
+  if (/瓦罐|陶罐/.test(label)) return M.dark;
   return M.wood;
 };
 
@@ -543,19 +646,20 @@ requestAnimationFrame(() => {
 
 def build(room):
     lv = room.get('lv', 1)
+    bs = room.get('basement', False)   # 地下层：轴网与地上不同
     x1, x2 = room['x']
     # 纵向：支持 z1/z2 覆盖（C-D 段被侧房切分）与 depth 覆盖（门楼）
-    z1 = room.get('z1', Z(room['z'][0]))
-    z2 = room.get('z2', Z(room['z'][1]))
+    z1 = room.get('z1', Z(room['z'][0], bs))
+    z2 = room.get('z2', Z(room['z'][1], bs))
     if room.get('depth'):
         z2 = z1 + room['depth']
-    w = X(x2) - X(x1)
+    w = X(x2, bs) - X(x1, bs)
     d = z2 - z1
     if d <= 0.1:                      # 兜底：零进深房间给最小可用深度
         d = 4.0
-    h = LEVEL_H[lv] - (0.0 if lv == 1 else 0.0)
-    # 二层净高取 3.6 - 梁 0.4 = 3.2；一层取 6.0 - 梁 0.5 = 5.5
-    nh = 5.5 if lv == 1 else 3.2
+    h = LEVEL_H[lv]
+    # 净高：一层 6.0-梁0.5=5.5；二层 3.6-梁0.4=3.2；地下 3.0-梁0.4=2.6
+    nh = {1: 5.5, 2: 3.2, 0: 2.6}[lv]
 
     # 相机：正交等距俯视（灰盒标准视角）
     # 相机在房间外上方，从西南 45° 俯视房间中心；正交投影不会穿墙变形
@@ -580,7 +684,8 @@ def build(room):
         '__W__': f'{w:.1f}',
         '__D__': f'{d:.1f}',
         '__H__': f'{nh:.1f}',
-        '__LEVEL__': f"{LEVEL_Z[lv]:+.3f}" if lv == 2 else '±0.000',
+        '__LEVEL__': '±0.000' if lv == 1 else f"{LEVEL_Z[lv]:+.3f}",
+        '__IS_BASEMENT__': 'true' if bs else 'false',
         '__XSPAN__': f"X {x1}-{x2} 轴",
         '__ZSPAN__': f"Z {z1}-{z2} 轴",
         '__NOTE__': room['note'],
@@ -620,10 +725,16 @@ def main():
         fn = f"{r['code']}_{r['name']}_灰盒.html"
         p = os.path.join(out, fn)
         io.open(p, 'w', encoding='utf-8').write(build(r))
+        lv = r.get('lv', 1)
+        lv_name = {0: '地下层', 1: '一层', 2: '二层'}[lv]
+        lv_elev = {0: '-3.000', 1: '±0.000', 2: '+6.000'}[lv]
         manifest.append(dict(code=r['code'], name=r['name'], file=fn,
-                             lv=r.get('lv', 1), note=r['note']))
+                             lv=lv, level=lv_name, elevation=lv_elev,
+                             note=r['note'],
+                             basement=r.get('basement', False)))
         print('OK', fn)
-    io.open(os.path.join(out, 'manifest.json'), 'w', encoding='utf-8').write(
+    # manifest 写到 graybox/ 根目录（与 rooms/ 同级）
+    io.open(os.path.join(_GRAYBOX, 'manifest.json'), 'w', encoding='utf-8').write(
         json.dumps(manifest, ensure_ascii=False, indent=1))
     print('total', len(manifest))
 
