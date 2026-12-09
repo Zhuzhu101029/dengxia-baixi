@@ -1,0 +1,12 @@
+# 仓库内容只保留 repo/ 子目录
+/*
+!/repo/
+!/README.md
+
+# 工作区临时文件
+.workbuddy/
+output/
+*.log
+*.tmp
+Thumbs.db
+.DS_Store
